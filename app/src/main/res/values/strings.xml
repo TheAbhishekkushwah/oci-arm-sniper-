@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScreenStreamer</string>
+
+    <string name="dashboard_title">Screen recorder</string>
+    <string name="dashboard_subtitle">Phase 1 — local screen recording only. Streaming and audio arrive in later phases.</string>
+
+    <string name="action_start">Start recording</string>
+    <string name="action_stop">Stop recording</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+
+    <string name="status_idle">Not recording</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_recording">Recording</string>
+    <string name="status_finalizing">Finalizing file…</string>
+    <string name="status_saved">Saved to gallery</string>
+    <string name="status_failed">Recording failed</string>
+    <string name="status_no_projection">Screen capture was not granted.</string>
+    <string name="status_projection_lost">Screen capture stopped by the system. The recording was finalized.</string>
+
+    <string name="channel_name">Recording</string>
+    <string name="channel_description">Shown while the screen is being recorded.</string>
+    <string name="notification_title">Recording screen</string>
+    <string name="notification_stop">Stop</string>
+
+    <string name="quality_label">Quality</string>
+    <string name="quality_light">Light — 720p30, 2.8 Mbps</string>
+    <string name="quality_small">Small — 480p30, 1.2 Mbps</string>
+    <string name="quality_sharp">Sharp — 1080p30, 4.5 Mbps</string>
+    <string name="quality_note">Recording quality equals stream quality. One encoder is shared by both outputs.</string>
+
+    <string name="section_recordings">Recordings</string>
+    <string name="empty_recordings">No recordings yet.</string>
+    <string name="recording_row">%1$s · %2$s</string>
+
+    <string name="error_projection_permission">The screen-capture permission was denied. Nothing was recorded.</string>
+    <string name="error_notifications_permission">Without the notification permission the recording continues, but you get no status notification and no Stop button outside the app.</string>
+    <string name="error_start_failed">Could not start the recorder: %1$s</string>
+
+    <string name="battery_tip">Battery optimisation: for long tutorials allow ScreenStreamer to run in the background (Settings › Apps › ScreenStreamer › Battery › Unrestricted). OnePlus, Vivo and Xiaomi may also need auto-start enabled.</string>
+
+    <string name="notifications_settings">Notification permission settings</string>
+
+    <string name="size_mb">%1$.1f MB</string>
+    <string name="duration_min_sec">%1$d:%2$02d</string>
+</resources>
