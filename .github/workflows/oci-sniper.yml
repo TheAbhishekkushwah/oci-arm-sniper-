@@ -18,7 +18,7 @@ on:
     - cron: '0 */4 * * *'
 
 env:
-  OCI_REGION: 'ap-south-1'
+  OCI_REGION: 'ap-mumbai-1'
   OCI_TENANCY_ID: ${{ secrets.OCI_TENANCY_ID }}
   OCI_USER_ID: ${{ secrets.OCI_USER_ID }}
   OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}

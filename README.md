@@ -4,7 +4,7 @@ Oracle Cloud Always Free ARM (A1.Flex) capacity sniper — automatic VPS creator
 
 ## Features
 
-- **Auto-scan**: Continuously scans OCI for available ARM capacity in `ap-south-1` (Mumbai)
+- **Auto-scan**: Continuously scans OCI for available ARM capacity in `ap-mumbai-1` (Mumbai)
 - **Auto-create**: Launches a 4 OCPU / 24 GB RAM VM when capacity opens up
 - **Fallback tiers**: If 4 OCPU not available, falls back to 2 OCPU / 12 GB
 - **Notifications**: Telegram, Discord, ntfy alerts on success/failure
