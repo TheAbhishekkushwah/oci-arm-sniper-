@@ -1,0 +1,55 @@
+name: OCI ARM Sniper
+
+on:
+  # Manual trigger
+  workflow_dispatch:
+    inputs:
+      log_level:
+        description: 'Log level'
+        required: false
+        default: 'INFO'
+        type: choice
+        options:
+        - DEBUG
+        - INFO
+        - WARNING
+  # Schedule: Every 4 hours
+  schedule:
+    - cron: '0 */4 * * *'
+
+env:
+  OCI_REGION: 'ap-south-1'
+  OCI_TENANCY_ID: ${{ secrets.OCI_TENANCY_ID }}
+  OCI_USER_ID: ${{ secrets.OCI_USER_ID }}
+  OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+  OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  sniper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install oci
+
+      - name: Run Sniper
+        run: |
+          python oci_arm_sniper.py \
+            --tiers 4:24,2:12 \
+            --fallback-after 50 \
+            --display-name "oracle-arm-1" \
+            --boot-volume-gb 50 \
+            --interval 300 \
+            --jitter 30 \
+            --heartbeat-hours 12 \
+            --log-file sniper.log

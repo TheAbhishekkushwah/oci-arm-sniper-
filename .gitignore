@@ -1,15 +1,16 @@
-*.iml
-.gradle/
-/local.properties
-/.idea/
-.DS_Store
-/build
-/app/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
-*.apk
-*.aab
-*.keystore
-*.jks
+# State and logs
+.oci_sniper_state.json
+sniper.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# SSH keys (if generated locally)
+oci_instance_key.pem
+oci_instance_key.pub
+
+# IDE
+.idea/
+.vscode/
