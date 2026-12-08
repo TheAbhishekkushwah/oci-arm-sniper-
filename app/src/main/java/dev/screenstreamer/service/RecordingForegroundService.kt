@@ -7,13 +7,9 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
-import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
-import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import dev.screenstreamer.R
 import dev.screenstreamer.app.MainActivity
 
@@ -46,9 +42,7 @@ class RecordingForegroundService : Service() {
         private const val MAX_SESSION_HOURS = 4
 
         /**
-         * True while this process has a live recording session. The service uses it to tell a
-         * redelivered START (process was killed) from a real one, because startForeground() must
-         * be called within 5 s of every start.
+         * True while this process has a live recording session.
          */
         @Volatile
         var sessionActive: Boolean = false
@@ -59,7 +53,7 @@ class RecordingForegroundService : Service() {
                 action = ACTION_START
                 putExtra(EXTRA_SESSION_ID, sessionId)
             }
-            ContextCompat.startForegroundService(context, intent)
+            context.startForegroundService(intent)
         }
 
         fun stop(context: Context, sessionId: Long) {
@@ -96,14 +90,13 @@ class RecordingForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Always enter the foreground state first, whatever the intent says: the system allows
-        // 5 s from startForegroundService() or it throws
-        // ForegroundServiceDidNotStartInTimeException.
+        // Always enter the foreground state first: the system allows 5 s from
+        // startForegroundService() or it throws ForegroundServiceDidNotStartInTimeException.
         try {
             startForeground(
                 NOTIFICATION_ID,
                 buildNotification(),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
             )
         } catch (t: Throwable) {
             Log.e(TAG, "startForeground failed", t)
@@ -113,12 +106,10 @@ class RecordingForegroundService : Service() {
 
         when (intent?.action) {
             ACTION_START -> if (!sessionActive) {
-                // Redelivered intent after the process was killed: there is no encoder any more,
-                // so nothing is being recorded and the notification must not claim otherwise.
                 Log.w(TAG, "START without a live session; stopping")
                 broadcastSessionStopped(this)
                 releaseWakeLock()
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopForeground(true)
                 stopSelf()
             } else {
                 acquireWakeLock()
@@ -126,7 +117,7 @@ class RecordingForegroundService : Service() {
             ACTION_STOP -> {
                 broadcastSessionStopped(this)
                 releaseWakeLock()
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopForeground(true)
                 stopSelf()
             }
         }
@@ -157,11 +148,9 @@ class RecordingForegroundService : Service() {
         val channel = NotificationChannel(
             CHANNEL_ID,
             getString(R.string.channel_name),
-            // Low importance: the notification is status only and must not interrupt a tutorial.
             NotificationManager.IMPORTANCE_LOW
         ).apply {
             description = getString(R.string.channel_description)
-            setShowBadge(false)
         }
         nm.createNotificationChannel(channel)
     }
@@ -179,18 +168,16 @@ class RecordingForegroundService : Service() {
             Intent(this, RecordingForegroundService::class.java).apply { action = ACTION_STOP },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.notification_title))
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
-            .setSilent(true)
             .setShowWhen(false)
             .setContentIntent(openApp)
-            .addAction(
-                android.R.drawable.ic_menu_close_clear_cancel,
-                getString(R.string.notification_stop),
-                stopIntent
-            )
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.notification_stop), stopIntent)
             .build()
     }
 }
+
+/** Safety cap: a forgotten wake lock must not drain the battery forever. */
+private const val MAX_SESSION_HOURS_LOCAL = 4

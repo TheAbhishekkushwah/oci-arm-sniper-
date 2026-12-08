@@ -1,16 +1,16 @@
 package dev.screenstreamer.app
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import dev.screenstreamer.R
 import dev.screenstreamer.core.PermissionManager
 import dev.screenstreamer.core.QualityPreset
@@ -23,7 +23,7 @@ import dev.screenstreamer.core.SessionSnapshot
  *
  * No live preview (AGENTS.md §8: the app does almost nothing while a session runs).
  */
-class MainActivity : AppCompatActivity(), SessionController.Listener {
+class MainActivity : Activity(), SessionController.Listener {
 
     private lateinit var controller: SessionController
     private lateinit var projectionManager: MediaProjectionManager
@@ -38,34 +38,15 @@ class MainActivity : AppCompatActivity(), SessionController.Listener {
     private lateinit var shareButton: Button
     private lateinit var errorCard: TextView
 
-    /** Fresh consent intent, used immediately and never cached between sessions. */
-    private val projectionRequest = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val data = result.data
-        if (result.resultCode == Activity.RESULT_OK && data != null) {
-            val started = controller.start(data)
-            if (!started) {
-                showError(getString(R.string.error_start_failed, "Session already active"))
-            }
-            refresh()
-        } else {
-            showError(getString(R.string.error_projection_permission))
-        }
-    }
-
-    private val notificationPermission = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (!granted) showError(getString(R.string.error_notifications_permission))
-    }
+    private var projectionResultLauncher: ((Int, Intent?) -> Unit)? = null
+    private var permissionResultLauncher: ((Int, Array<out String>, IntArray) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         controller = SessionController.get(application)
-        projectionManager = getSystemService(PROJECTION_SERVICE) as MediaProjectionManager
+        projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
 
         statusText = findViewById(R.id.status_text)
         statusTitle = findViewById(R.id.status_title)
@@ -96,12 +77,10 @@ class MainActivity : AppCompatActivity(), SessionController.Listener {
         controller.addListener(this)
         controller.refreshRecordings()
 
-        if (ContextCompat.checkSelfPermission(
-                this, android.Manifest.permission.POST_NOTIFICATIONS
-            ) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
-            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
-        ) {
-            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
+            }
         }
     }
 
@@ -115,13 +94,35 @@ class MainActivity : AppCompatActivity(), SessionController.Listener {
         super.onDestroy()
     }
 
-    private fun requestProjection() {
-        // Section 5.1: always ask for fresh consent. The returned token is used once and dropped.
-        projectionRequest.launch(projectionManager.createScreenCaptureIntent())
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 1000) {
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                val started = controller.start(data)
+                if (!started) {
+                    showError(getString(R.string.error_start_failed, "Session already active"))
+                }
+                refresh()
+            } else {
+                showError(getString(R.string.error_projection_permission))
+            }
+        }
     }
 
-    override fun onSnapshotChanged(snapshot: SessionSnapshot) {
-        runOnUiThread { render(snapshot) }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1001 && grantResults.isNotEmpty() && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
+            showError(getString(R.string.error_notifications_permission))
+        }
+    }
+
+    private fun requestProjection() {
+        // Section 5.1: always ask for fresh consent. The returned token is used once and dropped.
+        startActivityForResult(projectionManager.createScreenCaptureIntent(), 1000)
+    }
+
+    private fun refresh() {
+        controller.refreshRecordings()
     }
 
     private fun render(s: SessionSnapshot) {
@@ -143,13 +144,13 @@ class MainActivity : AppCompatActivity(), SessionController.Listener {
             RecordingStatus.FAILED -> getString(R.string.status_failed)
         }
         statusText.setTextColor(
-            ContextCompat.getColor(
-                this,
+            resources.getColor(
                 when (s.status) {
                     RecordingStatus.RECORDING, RecordingStatus.SAVED -> R.color.accent
                     RecordingStatus.FAILED -> R.color.danger
                     else -> R.color.on_surface_muted
-                }
+                },
+                theme
             )
         )
 
@@ -169,7 +170,7 @@ class MainActivity : AppCompatActivity(), SessionController.Listener {
     private fun renderQualityRow(current: QualityPreset) {
         qualityRow.removeAllViews()
         QualityPreset.entries.forEach { preset ->
-            val b = Button(this, null, com.google.android.material.button.MaterialButton.BUTTON_STYLE_OUTLINED).apply {
+            val b = Button(this).apply {
                 text = getString(
                     when (preset) {
                         QualityPreset.SMALL -> R.string.quality_small
@@ -199,7 +200,7 @@ class MainActivity : AppCompatActivity(), SessionController.Listener {
             recordingsList.addView(
                 TextView(this).apply {
                     text = getString(R.string.empty_recordings)
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface_muted))
+                    setTextColor(resources.getColor(R.color.on_surface_muted, theme))
                     textSize = 14f
                 }
             )
@@ -214,7 +215,7 @@ class MainActivity : AppCompatActivity(), SessionController.Listener {
                         entry.displayName,
                         getString(R.string.size_mb, entry.sizeBytes / 1024.0 / 1024.0)
                     )
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
+                    setTextColor(resources.getColor(R.color.on_surface, theme))
                     textSize = 15f
                     setPadding(0, 12, 0, 12)
                 }
@@ -239,4 +240,8 @@ class MainActivity : AppCompatActivity(), SessionController.Listener {
 
     private fun formatElapsed(seconds: Long): String =
         getString(R.string.duration_min_sec, seconds / 60, seconds % 60)
+
+    override fun onSnapshotChanged(snapshot: SessionSnapshot) {
+        runOnUiThread { render(snapshot) }
+    }
 }

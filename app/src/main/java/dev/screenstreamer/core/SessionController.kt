@@ -8,7 +8,6 @@ import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import androidx.core.content.ContextCompat
 import dev.screenstreamer.recording.MediaStoreManager
 import dev.screenstreamer.recording.RecordingEngine
 import dev.screenstreamer.service.RecordingForegroundService
@@ -63,8 +62,6 @@ class SessionController private constructor(private val app: Application) {
                     Log.d(TAG, "session started broadcast id=${intent.getLongExtra(RecordingForegroundService.EXTRA_SESSION_ID, -1)}")
                 }
                 RecordingForegroundService.ACTION_SESSION_STOPPED -> {
-                    // Stop came from the notification action (or a redelivered START).
-                    // Finalize the recording on the IO thread: muxer finalization blocks.
                     if (engine.status == RecordingStatus.RECORDING ||
                         engine.status == RecordingStatus.STARTING
                     ) {
@@ -80,7 +77,7 @@ class SessionController private constructor(private val app: Application) {
             addAction(RecordingForegroundService.ACTION_SESSION_STARTED)
             addAction(RecordingForegroundService.ACTION_SESSION_STOPPED)
         }
-        ContextCompat.registerReceiver(app, sessionReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        app.registerReceiver(sessionReceiver, filter)
         // Restore the list of previously saved recordings for the dashboard.
         io.execute { recordedEntries = MediaStoreManager.queryRecent(app); publish() }
     }
@@ -149,9 +146,7 @@ class SessionController private constructor(private val app: Application) {
 
     private fun finalizeSession() {
         if (engine.status == RecordingStatus.FINALIZING) return
-        engine.status.let { if (it == RecordingStatus.IDLE) return }
         main.post {
-            // Status must read Finalizing immediately, before the blocking muxer close.
             publish()
             io.execute {
                 val file = engine.stopAndFinalize()

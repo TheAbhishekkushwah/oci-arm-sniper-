@@ -25,7 +25,6 @@ android {
     }
 
     compileOptions {
-        // RootEncoder 2.8.2 is compiled with source/target 17 (its root build.gradle.kts).
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -46,7 +45,4 @@ dependencies {
     implementation("com.github.pedroSG94:RootEncoder:2.8.2")
 
     implementation("androidx.core:core-ktx:1.17.0")
-    implementation("androidx.appcompat:appcompat:1.7.1")
-    // Material3 themes (Theme.ScreenStreamer parent).
-    implementation("com.google.android.material:material:1.14.0")
 }
