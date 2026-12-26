@@ -45,7 +45,7 @@ jobs:
       - name: Run Sniper
         run: |
           python oci_arm_sniper.py \
-            --tiers 4:24,2:12 \
+            --tiers 2:12 \
             --fallback-after 50 \
             --display-name "oracle-arm-1" \
             --boot-volume-gb 50 \
