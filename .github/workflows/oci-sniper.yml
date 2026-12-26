@@ -25,7 +25,7 @@ env:
   OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
   TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
   TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-
+  OCI_SSH_PUBLIC_KEY: ${{ secrets.OCI_SSH_PUBLIC_KEY }}
 jobs:
   sniper:
     runs-on: ubuntu-latest
