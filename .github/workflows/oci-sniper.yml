@@ -1,7 +1,6 @@
 name: OCI ARM Sniper
 
 on:
-  # Manual trigger
   workflow_dispatch:
     inputs:
       log_level:
@@ -13,9 +12,17 @@ on:
         - DEBUG
         - INFO
         - WARNING
-  # Schedule: Every 4 hours
   schedule:
-    - cron: '0 */4 * * *'
+    - cron: '0 */6 * * *' # Backup trigger (har 6 ghante)
+
+# Ek waqt par sirf 1 hi run chalega (no overlap)
+concurrency:
+  group: oci-sniper
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
 
 env:
   OCI_REGION: 'ap-mumbai-1'
@@ -26,9 +33,12 @@ env:
   TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
   TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
   OCI_SSH_PUBLIC_KEY: ${{ secrets.OCI_SSH_PUBLIC_KEY }}
+
 jobs:
   sniper:
     runs-on: ubuntu-latest
+    # 6 ghante (360 min) se 10 min pehle cleanly band hoga
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -43,8 +53,9 @@ jobs:
           pip install oci
 
       - name: Run Sniper
+        id: sniper_run
         run: |
-          python oci_arm_sniper.py \
+          timeout 340m python oci_arm_sniper.py \
             --tiers 2:12 \
             --fallback-after 50 \
             --display-name "oracle-arm-1" \
@@ -53,3 +64,11 @@ jobs:
             --jitter 30 \
             --heartbeat-hours 12 \
             --log-file sniper.log
+
+      # 340 minute poore hone par (exit code 124) yeh khud ko dubara trigger kar dega
+      - name: Auto-restart next run
+        if: always() && steps.sniper_run.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run oci-sniper.yml --ref ${{ github.ref_name }}
