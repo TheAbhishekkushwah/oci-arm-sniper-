@@ -13,7 +13,7 @@ on:
         - INFO
         - WARNING
   schedule:
-    - cron: '0 */6 * * *' # Backup trigger (har 6 ghante)
+    - cron: '0 0 * * *' # Din mein 1 baar backup trigger (clutter kam karne ke liye)
 
 # Ek waqt par sirf 1 hi run chalega (no overlap)
 concurrency:
@@ -37,7 +37,6 @@ env:
 jobs:
   sniper:
     runs-on: ubuntu-latest
-    # 6 ghante (360 min) se 10 min pehle cleanly band hoga
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
@@ -56,16 +55,16 @@ jobs:
         id: sniper_run
         run: |
           timeout 340m python oci_arm_sniper.py \
-            --tiers 2:12 \
+            --tiers 2:12,1:6 \
             --fallback-after 50 \
             --display-name "oracle-arm-1" \
             --boot-volume-gb 50 \
-            --interval 300 \
+            --interval 120 \
             --jitter 30 \
             --heartbeat-hours 12 \
             --log-file sniper.log
 
-      # 340 minute poore hone par (exit code 124) yeh khud ko dubara trigger kar dega
+      # 340 min poore hote hi (exit code 124) yeh khud agla run trigger kar dega
       - name: Auto-restart next run
         if: always() && steps.sniper_run.outcome == 'failure'
         env:
